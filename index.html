@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACME Corp — Executive Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#F2F2F2;min-height:100vh}
+
+/* TOP NAV */
+.topnav{background:#1A1A2E;padding:0 28px;display:flex;align-items:center;height:52px;gap:0;position:sticky;top:0;z-index:100}
+.brand{color:#fff;font-size:15px;font-weight:700;letter-spacing:.3px;margin-right:32px;white-space:nowrap}
+.brand span{color:#00A7B5}
+.nav-macro{display:flex;gap:0;height:100%}
+.nmb{padding:0 20px;font-size:12px;cursor:pointer;color:#AAA;border-bottom:3px solid transparent;display:flex;align-items:center;transition:all .15s;white-space:nowrap}
+.nmb:hover{color:#fff;background:rgba(255,255,255,0.05)}
+.nmb.on{color:#fff;border-bottom-color:#00A7B5}
+.period{margin-left:auto;font-size:11px;color:#666;white-space:nowrap}
+
+/* SECOND ROW TABS */
+.subtabs{background:#fff;border-bottom:1px solid #E8E8E8;padding:0 28px;display:flex;gap:0;height:40px;align-items:stretch}
+.stab{padding:0 18px;font-size:12px;cursor:pointer;color:#888;border-bottom:2px solid transparent;display:flex;align-items:center;transition:all .15s;white-space:nowrap}
+.stab:hover{color:#006341;background:#F8FDF9}
+.stab.on{color:#006341;border-bottom-color:#006341;font-weight:700}
+
+/* CONTENT */
+.content{padding:24px 28px;max-width:1100px;margin:0 auto}
+.macro-pane{display:none}
+.macro-pane.on{display:block}
+.sub-pane{display:none}
+.sub-pane.on{display:block}
+
+/* PAGE HEADER */
+.page-hd{margin-bottom:20px}
+.page-hd h2{font-size:18px;font-weight:700;color:#1A1A2E;margin-bottom:4px}
+.page-hd p{font-size:12px;color:#888}
+
+/* KPI CARDS ROW */
+.krow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.kcard{background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:16px 18px;border-left:4px solid #ccc}
+.kcard-label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.kcard-val{font-size:28px;font-weight:700;line-height:1;margin-bottom:4px}
+.kcard-target{font-size:11px;color:#888;margin-bottom:8px}
+.kbar{height:5px;background:#EEEEEE;border-radius:3px;overflow:hidden;margin-bottom:7px}
+.kbar-fill{height:100%;border-radius:3px}
+.ktrend{font-size:11px;font-weight:700}
+.t-g{color:#006341}.t-a{color:#E8A020}.t-r{color:#C0392B}
+
+/* DETAIL TABLE */
+.dtable-wrap{background:#fff;border:1px solid #E8E8E8;border-radius:10px;overflow:hidden;margin-bottom:16px}
+.dtable-head{padding:12px 16px;border-bottom:1px solid #EEEEEE;font-size:12px;font-weight:700;color:#1A1A2E;display:flex;align-items:center;gap:8px}
+.dtable-head span{font-size:10px;color:#888;font-weight:400}
+table.dt{width:100%;border-collapse:collapse;font-size:12px}
+table.dt th{text-align:left;color:#888;font-weight:600;padding:7px 14px;border-bottom:1px solid #EEEEEE;background:#FAFAFA;font-size:11px}
+table.dt td{padding:8px 14px;border-bottom:1px solid #F4F4F4;color:#252525;vertical-align:middle}
+table.dt tr:last-child td{border-bottom:none}
+.bdg{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700}
+.bg{background:#EAF3DE;color:#3B6D11}
+.ba{background:#FAEEDA;color:#854F0B}
+.br{background:#FCEBEB;color:#A32D2D}
+.bb{background:#E6F1FB;color:#185FA5}
+
+/* INSIGHT BOX */
+.insight{background:#F0FBF7;border-left:4px solid #006341;border-radius:0 8px 8px 0;padding:12px 16px;font-size:12px;color:#333;line-height:1.7;margin-bottom:16px}
+.insight strong{color:#006341}
+.insight-warn{background:#FAEEDA;border-left-color:#E8A020}
+.insight-warn strong{color:#854F0B}
+.insight-crit{background:#FCEBEB;border-left-color:#C0392B}
+.insight-crit strong{color:#A32D2D}
+
+/* SPARKLINE */
+.sp{display:inline-flex;align-items:flex-end;gap:2px;height:20px;vertical-align:middle}
+.sp s{display:inline-block;width:4px;border-radius:2px 2px 0 0;text-decoration:none}
+
+/* TWO COL */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="brand">ACME <span>Corp</span> — Executive Dashboard</div>
+  <div class="nav-macro">
+    <div class="nmb on" onclick="showMacro(0)">Revenue Management</div>
+    <div class="nmb" onclick="showMacro(1)">Supply Chain</div>
+    <div class="nmb" onclick="showMacro(2)">Finance</div>
+  </div>
+  <div class="period">FY 2024 · Q4 · Global</div>
+</div>
+
+<div class="subtabs" id="subtabs"></div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MACRO 0 — REVENUE MANAGEMENT
+═══════════════════════════════════════════════════════ -->
+<div class="macro-pane on" id="m0">
+
+  <!-- SUB 0.0 — Pricing & Compliance -->
+  <div class="sub-pane on" id="m0s0">
+  <div class="content">
+    <div class="page-hd"><h2>Pricing &amp; Compliance</h2><p>Net price performance, government compliance and gross-to-net deductions — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#185FA5">
+        <div class="kcard-label">Price Realization Rate</div>
+        <div class="kcard-val" style="color:#185FA5">84.2%</div>
+        <div class="kcard-target">Target: 87% — List price actually captured after all deductions</div>
+        <div class="kbar"><div class="kbar-fill" style="width:84%;background:#185FA5"></div></div>
+        <div class="ktrend t-a">▼ 1.8pp vs FY2023 — watch</div>
+      </div>
+      <div class="kcard" style="border-left-color:#C0392B">
+        <div class="kcard-label">Gross-to-Net Deductions %</div>
+        <div class="kcard-val" style="color:#C0392B">31.4%</div>
+        <div class="kcard-target">Target: ≤28% — Mandatory rebates, payback, ITA/DE/FR schemes</div>
+        <div class="kbar"><div class="kbar-fill" style="width:78%;background:#C0392B"></div></div>
+        <div class="ktrend t-r">▲ +3.1pp vs FY2023 — above target</div>
+      </div>
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">Government Price Compliance</div>
+        <div class="kcard-val" style="color:#006341">99.1%</div>
+        <div class="kcard-target">Target: 100% — Adherence to regulated reference prices</div>
+        <div class="kbar"><div class="kbar-fill" style="width:99%;background:#006341"></div></div>
+        <div class="ktrend t-g">▼ 0.9% non-compliant SKUs — review</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">Gross-to-Net Waterfall by Market <span>Top 5 markets by revenue · EUR millions</span></div>
+      <table class="dt">
+        <tr><th>Market</th><th>Gross Revenue</th><th>Mandatory Rebates</th><th>Payback / Clawback</th><th>Discounts</th><th>Net Revenue</th><th>GTN%</th><th>Status</th></tr>
+        <tr><td>Germany</td><td>€1,240M</td><td>€148M</td><td>€62M</td><td>€88M</td><td>€942M</td><td>24.0%</td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Italy</td><td>€980M</td><td>€196M</td><td>€88M</td><td>€44M</td><td>€652M</td><td>33.5%</td><td><span class="bdg br">Critical</span></td></tr>
+        <tr><td>France</td><td>€860M</td><td>€120M</td><td>€52M</td><td>€38M</td><td>€650M</td><td>24.4%</td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Spain</td><td>€620M</td><td>€112M</td><td>€44M</td><td>€28M</td><td>€436M</td><td>29.7%</td><td><span class="bdg ba">Watch</span></td></tr>
+        <tr><td>UK</td><td>€540M</td><td>€86M</td><td>€32M</td><td>€22M</td><td>€400M</td><td>25.9%</td><td><span class="bdg bg">On target</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-crit"><strong>Key insight:</strong> Italy GTN at 33.5% — driven by AIFA payback obligations on Entresto and Cosentyx exceeding budget by €28M. Mandatory clawback revision expected Q1 2025. Finance and Market Access alignment required urgently.</div>
+  </div>
+  </div>
+
+  <!-- SUB 0.1 — Trade & Contracts -->
+  <div class="sub-pane" id="m0s1">
+  <div class="content">
+    <div class="page-hd"><h2>Trade &amp; Contracts</h2><p>Trade spend efficiency, tender performance and contract adherence — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#185FA5">
+        <div class="kcard-label">Trade Spend as % of Revenue</div>
+        <div class="kcard-val" style="color:#185FA5">12.8%</div>
+        <div class="kcard-target">Target: ≤12% — Includes hospital contracts, GPO deals</div>
+        <div class="kbar"><div class="kbar-fill" style="width:72%;background:#185FA5"></div></div>
+        <div class="ktrend t-a">▲ +0.8pp vs FY2023 — above target</div>
+      </div>
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">Tender Win Rate</div>
+        <div class="kcard-val" style="color:#006341">67.4%</div>
+        <div class="kcard-target">Target: 65% — Public tenders awarded vs submitted</div>
+        <div class="kbar"><div class="kbar-fill" style="width:67%;background:#006341"></div></div>
+        <div class="ktrend t-g">▲ +2.4pp vs FY2023 — on track</div>
+      </div>
+      <div class="kcard" style="border-left-color:#7F77DD">
+        <div class="kcard-label">Contract Compliance Rate</div>
+        <div class="kcard-val" style="color:#7F77DD">96.2%</div>
+        <div class="kcard-target">Target: 98% — Hospital/SSN contracts honoured</div>
+        <div class="kbar"><div class="kbar-fill" style="width:96%;background:#7F77DD"></div></div>
+        <div class="ktrend t-a">▼ 1.8pp vs target — watch</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">Tender Performance by Therapeutic Area <span>FY 2024 · Public procurement only</span></div>
+      <table class="dt">
+        <tr><th>Therapeutic Area</th><th>Tenders submitted</th><th>Won</th><th>Lost</th><th>Win rate</th><th>Revenue at stake</th><th>Main loss reason</th></tr>
+        <tr><td>Cardiovascular</td><td>48</td><td>36</td><td>12</td><td>75.0%</td><td>€380M</td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Oncology</td><td>62</td><td>39</td><td>23</td><td>62.9%</td><td>€540M</td><td><span class="bdg ba">Price — generic entry</span></td></tr>
+        <tr><td>Immunology</td><td>34</td><td>24</td><td>10</td><td>70.6%</td><td>€290M</td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Ophthalmology</td><td>28</td><td>15</td><td>13</td><td>53.6%</td><td>€220M</td><td><span class="bdg br">Price — biosimilar pressure</span></td></tr>
+        <tr><td>Neuroscience</td><td>41</td><td>27</td><td>14</td><td>65.9%</td><td>€310M</td><td><span class="bdg ba">Formulary restriction</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-warn"><strong>Key insight:</strong> Ophthalmology tender win rate at 53.6% — biosimilar pressure on Lucentis driving price erosion. Oncology losing on generic entry for mature molecules. Combined revenue at risk: €230M. Pricing strategy review recommended for 2025 tender season.</div>
+  </div>
+  </div>
+
+  <!-- SUB 0.2 — Rebates & Chargebacks -->
+  <div class="sub-pane" id="m0s2">
+  <div class="content">
+    <div class="page-hd"><h2>Rebates &amp; Chargebacks</h2><p>Rebate liability, net price variance and discount leakage — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#C0392B">
+        <div class="kcard-label">Rebate Liability Outstanding</div>
+        <div class="kcard-val" style="color:#C0392B">€284M</div>
+        <div class="kcard-target">Budget: €240M — Accrued but unpaid rebates</div>
+        <div class="kbar"><div class="kbar-fill" style="width:68%;background:#C0392B"></div></div>
+        <div class="ktrend t-r">▲ +€44M vs budget — above plan</div>
+      </div>
+      <div class="kcard" style="border-left-color:#E8A020">
+        <div class="kcard-label">Net Price Variance</div>
+        <div class="kcard-val" style="color:#E8A020">-4.2%</div>
+        <div class="kcard-target">Target: ≤-2% — Actual net vs contracted net price</div>
+        <div class="kbar"><div class="kbar-fill" style="width:58%;background:#E8A020"></div></div>
+        <div class="ktrend t-r">▼ -2.1pp vs FY2023 — deteriorating</div>
+      </div>
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">Discount Leakage</div>
+        <div class="kcard-val" style="color:#006341">2.1%</div>
+        <div class="kcard-target">Target: ≤3% — Unauthorized or untracked discounts</div>
+        <div class="kbar"><div class="kbar-fill" style="width:88%;background:#006341"></div></div>
+        <div class="ktrend t-g">▼ 0.4pp vs FY2023 — improving</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">Top Rebate Programs by Value <span>FY 2024 · Accrued liability</span></div>
+      <table class="dt">
+        <tr><th>Program</th><th>Type</th><th>Market</th><th>Accrued</th><th>Paid YTD</th><th>Outstanding</th><th>Status</th></tr>
+        <tr><td>Entresto Outcomes Rebate</td><td>Performance</td><td>DE / IT / FR</td><td>€68M</td><td>€42M</td><td>€26M</td><td><span class="bdg ba">On review</span></td></tr>
+        <tr><td>Cosentyx Hospital Contract</td><td>Volume</td><td>IT</td><td>€52M</td><td>€28M</td><td>€24M</td><td><span class="bdg br">Overrun</span></td></tr>
+        <tr><td>Kisqali Oncology GPO</td><td>GPO / Formulary</td><td>US</td><td>€44M</td><td>€36M</td><td>€8M</td><td><span class="bdg bg">On track</span></td></tr>
+        <tr><td>Zolgensma Access Program</td><td>Outcome-based</td><td>Multi</td><td>€88M</td><td>€60M</td><td>€28M</td><td><span class="bdg ba">Monitoring</span></td></tr>
+        <tr><td>Sandoz Biosimilar Transition</td><td>Formulary</td><td>EU</td><td>€32M</td><td>€24M</td><td>€8M</td><td><span class="bdg bg">On track</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-crit"><strong>Key insight:</strong> Total rebate liability at €284M — €44M above budget. Zolgensma outcome-based program has highest uncertainty (€28M outstanding). Recommend monthly accrual review cadence and CFO escalation for Cosentyx Italy overrun.</div>
+  </div>
+  </div>
+
+</div><!-- /m0 -->
+
+<!-- ═══════════════════════════════════════════════════════
+     MACRO 1 — SUPPLY CHAIN
+═══════════════════════════════════════════════════════ -->
+<div class="macro-pane" id="m1">
+
+  <!-- SUB 1.0 Planning -->
+  <div class="sub-pane on" id="m1s0">
+  <div class="content">
+    <div class="page-hd"><h2>Planning</h2><p>Demand forecasting, plan execution and end-to-end cycle time — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#185FA5">
+        <div class="kcard-label">Forecast Accuracy</div>
+        <div class="kcard-val" style="color:#E8A020">84.6%</div>
+        <div class="kcard-target">Target: 90%</div>
+        <div class="kbar"><div class="kbar-fill" style="width:85%;background:#E8A020"></div></div>
+        <div class="ktrend t-a">▼ 5.4pp vs target — below plan</div>
+      </div>
+      <div class="kcard" style="border-left-color:#185FA5">
+        <div class="kcard-label">Plan Adherence</div>
+        <div class="kcard-val" style="color:#006341">93.8%</div>
+        <div class="kcard-target">Target: 92%</div>
+        <div class="kbar"><div class="kbar-fill" style="width:94%;background:#006341"></div></div>
+        <div class="ktrend t-g">▲ +1.8pp vs target — on track</div>
+      </div>
+      <div class="kcard" style="border-left-color:#C0392B">
+        <div class="kcard-label">SC Cycle Time</div>
+        <div class="kcard-val" style="color:#C0392B">118d</div>
+        <div class="kcard-target">Target: ≤95 days (incl. manufacturing)</div>
+        <div class="kbar"><div class="kbar-fill" style="width:55%;background:#C0392B"></div></div>
+        <div class="ktrend t-r">▲ +23d vs target — critical</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">Forecast Accuracy by Product <span>Top molecules · FY 2024</span></div>
+      <table class="dt">
+        <tr><th>Product</th><th>TA</th><th>Forecast (units)</th><th>Actual (units)</th><th>Accuracy</th><th>Trend</th><th>Status</th></tr>
+        <tr><td>Entresto 100mg</td><td>Cardiovascular</td><td>4,200,000</td><td>4,080,000</td><td>97.1%</td><td><span class="sp"><s style="height:14px;background:#006341"></s><s style="height:16px;background:#006341"></s><s style="height:17px;background:#006341"></s><s style="height:18px;background:#006341"></s><s style="height:19px;background:#006341"></s></span></td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Cosentyx 300mg</td><td>Immunology</td><td>1,800,000</td><td>1,656,000</td><td>92.0%</td><td><span class="sp"><s style="height:18px;background:#006341"></s><s style="height:17px;background:#006341"></s><s style="height:16px;background:#006341"></s><s style="height:17px;background:#006341"></s><s style="height:16px;background:#006341"></s></span></td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Kisqali 200mg</td><td>Oncology</td><td>920,000</td><td>810,000</td><td>88.0%</td><td><span class="sp"><s style="height:18px;background:#E8A020"></s><s style="height:16px;background:#E8A020"></s><s style="height:14px;background:#E8A020"></s><s style="height:13px;background:#E8A020"></s><s style="height:12px;background:#E8A020"></s></span></td><td><span class="bdg ba">Declining</span></td></tr>
+        <tr><td>Zolgensma</td><td>Neuroscience</td><td>1,200</td><td>880</td><td>73.3%</td><td><span class="sp"><s style="height:18px;background:#C0392B"></s><s style="height:15px;background:#C0392B"></s><s style="height:12px;background:#C0392B"></s><s style="height:11px;background:#C0392B"></s><s style="height:10px;background:#C0392B"></s></span></td><td><span class="bdg br">Review needed</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-warn"><strong>Key insight:</strong> Zolgensma forecast accuracy at 73.3% — driven by unpredictable patient identification timelines for gene therapy. SC Cycle Time of 118 days significantly above 95-day target due to complex cold-chain manufacturing constraints.</div>
+  </div>
+  </div>
+
+  <!-- SUB 1.1 Procurement -->
+  <div class="sub-pane" id="m1s1">
+  <div class="content">
+    <div class="page-hd"><h2>Procurement</h2><p>CMO / supplier on-time delivery, quality and lead times — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">Supplier On-Time Delivery</div>
+        <div class="kcard-val" style="color:#E8A020">88.4%</div>
+        <div class="kcard-target">Target: 95%</div>
+        <div class="kbar"><div class="kbar-fill" style="width:88%;background:#E8A020"></div></div>
+        <div class="ktrend t-a">▼ 6.6pp vs target — below plan</div>
+      </div>
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">Supplier Quality Rate</div>
+        <div class="kcard-val" style="color:#006341">99.2%</div>
+        <div class="kcard-target">Target: 99% — GMP-compliant batches</div>
+        <div class="kbar"><div class="kbar-fill" style="width:99%;background:#006341"></div></div>
+        <div class="ktrend t-g">▲ On target — GMP compliance strong</div>
+      </div>
+      <div class="kcard" style="border-left-color:#C0392B">
+        <div class="kcard-label">Avg Supplier Lead Time</div>
+        <div class="kcard-val" style="color:#C0392B">84d</div>
+        <div class="kcard-target">Target: ≤60 days (API + fill & finish)</div>
+        <div class="kbar"><div class="kbar-fill" style="width:50%;background:#C0392B"></div></div>
+        <div class="ktrend t-r">▲ +24d vs target — critical</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">CMO Scorecard — Top Manufacturing Partners <span>FY 2024</span></div>
+      <table class="dt">
+        <tr><th>CMO / Supplier</th><th>Type</th><th>On-Time Del.</th><th>Quality Rate</th><th>Lead Time</th><th>Open POs</th><th>Status</th></tr>
+        <tr><td>Lonza AG (Visp)</td><td>API</td><td>94%</td><td>99.8%</td><td>68d</td><td>12</td><td><span class="bdg bg">On track</span></td></tr>
+        <tr><td>Patheon (Greenville)</td><td>Fill &amp; Finish</td><td>91%</td><td>99.4%</td><td>52d</td><td>8</td><td><span class="bdg bg">On track</span></td></tr>
+        <tr><td>Samsung Biologics</td><td>Biologics</td><td>82%</td><td>99.1%</td><td>110d</td><td>6</td><td><span class="bdg ba">Watch</span></td></tr>
+        <tr><td>Recipharm (Monts)</td><td>Oral Solid</td><td>78%</td><td>98.9%</td><td>44d</td><td>9</td><td><span class="bdg br">Below target</span></td></tr>
+        <tr><td>WuXi Biologics</td><td>Biologics API</td><td>71%</td><td>98.6%</td><td>142d</td><td>4</td><td><span class="bdg br">Critical</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-crit"><strong>Key insight:</strong> WuXi Biologics on-time delivery at 71% with 142-day lead time — geopolitical risk and capacity constraints. Recipharm oral solids below target. Dual-sourcing strategy recommended for critical molecules dependent on single CMO.</div>
+  </div>
+  </div>
+
+  <!-- SUB 1.2 Warehouse -->
+  <div class="sub-pane" id="m1s2">
+  <div class="content">
+    <div class="page-hd"><h2>Warehouse</h2><p>Inventory management, stock accuracy and inbound processing — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#7F77DD">
+        <div class="kcard-label">Inventory Turnover</div>
+        <div class="kcard-val" style="color:#E8A020">2.8x</div>
+        <div class="kcard-target">Target: 4x (pharma benchmark)</div>
+        <div class="kbar"><div class="kbar-fill" style="width:70%;background:#E8A020"></div></div>
+        <div class="ktrend t-a">▼ 1.2x below target — excess stock</div>
+      </div>
+      <div class="kcard" style="border-left-color:#7F77DD">
+        <div class="kcard-label">Days of Supply</div>
+        <div class="kcard-val" style="color:#006341">128d</div>
+        <div class="kcard-target">Target: 90–120 days (regulatory buffer)</div>
+        <div class="kbar"><div class="kbar-fill" style="width:82%;background:#006341"></div></div>
+        <div class="ktrend t-g">Within acceptable pharma range</div>
+      </div>
+      <div class="kcard" style="border-left-color:#7F77DD">
+        <div class="kcard-label">Order Picking Accuracy</div>
+        <div class="kcard-val" style="color:#006341">99.7%</div>
+        <div class="kcard-target">Target: 99.5% — GDP compliance requirement</div>
+        <div class="kbar"><div class="kbar-fill" style="width:99%;background:#006341"></div></div>
+        <div class="ktrend t-g">▲ On target — GDP compliant</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">Stock Status by Therapeutic Area <span>Current inventory · Days of supply</span></div>
+      <table class="dt">
+        <tr><th>TA</th><th>SKUs managed</th><th>Inventory value</th><th>Days of supply</th><th>Expiry risk</th><th>Status</th></tr>
+        <tr><td>Cardiovascular</td><td>48</td><td>€420M</td><td>114d</td><td>Low</td><td><span class="bdg bg">OK</span></td></tr>
+        <tr><td>Oncology</td><td>62</td><td>€680M</td><td>96d</td><td>Medium</td><td><span class="bdg bg">OK</span></td></tr>
+        <tr><td>Immunology</td><td>34</td><td>€540M</td><td>138d</td><td>Low</td><td><span class="bdg ba">Overstock</span></td></tr>
+        <tr><td>Neuroscience (GT)</td><td>8</td><td>€920M</td><td>210d</td><td>High</td><td><span class="bdg br">Expiry risk — cryogenic</span></td></tr>
+        <tr><td>Ophthalmology</td><td>22</td><td>€180M</td><td>88d</td><td>Low</td><td><span class="bdg bg">OK</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-crit"><strong>Key insight:</strong> Neuroscience (Gene Therapy) has 210 days of supply with high expiry risk — cryogenic storage costs running €2.4M/month. Immunology overstock of €540M ties up working capital. Inventory rebalancing plan required Q1 2025.</div>
+  </div>
+  </div>
+
+  <!-- SUB 1.3 Distribution -->
+  <div class="sub-pane" id="m1s3">
+  <div class="content">
+    <div class="page-hd"><h2>Distribution</h2><p>Outbound delivery performance, transport costs and freight accuracy — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#0F6E56">
+        <div class="kcard-label">OTIF</div>
+        <div class="kcard-val" style="color:#E8A020">93.1%</div>
+        <div class="kcard-target">Target: 97% — Hospital + wholesaler + retail</div>
+        <div class="kbar"><div class="kbar-fill" style="width:93%;background:#E8A020"></div></div>
+        <div class="ktrend t-a">▼ 3.9pp vs target — below plan</div>
+      </div>
+      <div class="kcard" style="border-left-color:#0F6E56">
+        <div class="kcard-label">Transport Cost per Unit</div>
+        <div class="kcard-val" style="color:#006341">€1.84</div>
+        <div class="kcard-target">Target: ≤€2.00</div>
+        <div class="kbar"><div class="kbar-fill" style="width:88%;background:#006341"></div></div>
+        <div class="ktrend t-g">▼ €0.16 below target — efficient</div>
+      </div>
+      <div class="kcard" style="border-left-color:#0F6E56">
+        <div class="kcard-label">Freight Bill Accuracy</div>
+        <div class="kcard-val" style="color:#006341">98.2%</div>
+        <div class="kcard-target">Target: 97%</div>
+        <div class="kbar"><div class="kbar-fill" style="width:98%;background:#006341"></div></div>
+        <div class="ktrend t-g">▲ On target — clean invoicing</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">OTIF by Channel <span>FY 2024 · All markets</span></div>
+      <table class="dt">
+        <tr><th>Channel</th><th>Orders</th><th>On-time %</th><th>In-full %</th><th>OTIF</th><th>Avg delay (days)</th><th>Status</th></tr>
+        <tr><td>Hospital direct</td><td>84,200</td><td>97%</td><td>99%</td><td>96.1%</td><td>0.4</td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Wholesaler</td><td>142,000</td><td>96%</td><td>98%</td><td>94.1%</td><td>0.8</td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Pharmacy chains</td><td>210,000</td><td>94%</td><td>96%</td><td>90.2%</td><td>1.4</td><td><span class="bdg ba">Watch</span></td></tr>
+        <tr><td>Cold chain (biologics)</td><td>18,400</td><td>88%</td><td>94%</td><td>82.7%</td><td>2.8</td><td><span class="bdg br">Critical</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-crit"><strong>Key insight:</strong> Cold chain biologics OTIF at 82.7% — highest gap vs target. Root cause: last-mile temperature excursions and limited qualified cold-chain carrier capacity in Southern Europe. GDP compliance risk.</div>
+  </div>
+  </div>
+
+  <!-- SUB 1.4 Compliance -->
+  <div class="sub-pane" id="m1s4">
+  <div class="content">
+    <div class="page-hd"><h2>Supply Chain Compliance</h2><p>Serialization, cold chain and batch traceability — FY 2024 · Pharma regulatory requirements</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#A32D2D">
+        <div class="kcard-label">Batch / Lot Traceability Rate</div>
+        <div class="kcard-val" style="color:#006341">99.4%</div>
+        <div class="kcard-target">Target: 100% — End-to-end batch visibility</div>
+        <div class="kbar"><div class="kbar-fill" style="width:99%;background:#006341"></div></div>
+        <div class="ktrend t-a">▼ 0.6% gap — 12 batches untraced</div>
+      </div>
+      <div class="kcard" style="border-left-color:#A32D2D">
+        <div class="kcard-label">Cold Chain Compliance</div>
+        <div class="kcard-val" style="color:#E8A020">96.8%</div>
+        <div class="kcard-target">Target: 99% — GDP temperature excursions</div>
+        <div class="kbar"><div class="kbar-fill" style="width:97%;background:#E8A020"></div></div>
+        <div class="ktrend t-r">▼ 2.2pp vs target — GDP risk</div>
+      </div>
+      <div class="kcard" style="border-left-color:#A32D2D">
+        <div class="kcard-label">Serialization Compliance</div>
+        <div class="kcard-val" style="color:#006341">99.8%</div>
+        <div class="kcard-target">Target: 100% — EU FMD / DSCSA</div>
+        <div class="kbar"><div class="kbar-fill" style="width:99%;background:#006341"></div></div>
+        <div class="ktrend t-g">▲ Near-full compliance — minor gaps</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">Compliance Incidents by Type <span>FY 2024 · Reportable events</span></div>
+      <table class="dt">
+        <tr><th>Incident type</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Total</th><th>Regulatory impact</th></tr>
+        <tr><td>Temperature excursion (cold chain)</td><td>8</td><td>12</td><td>9</td><td>14</td><td>43</td><td><span class="bdg br">GDP reportable</span></td></tr>
+        <tr><td>Serialization mismatch (FMD)</td><td>6</td><td>4</td><td>3</td><td>3</td><td>16</td><td><span class="bdg ba">NMVS alert filed</span></td></tr>
+        <tr><td>Batch recall initiated</td><td>1</td><td>0</td><td>2</td><td>1</td><td>4</td><td><span class="bdg br">Regulatory notified</span></td></tr>
+        <tr><td>Traceability gap (&gt;24h)</td><td>4</td><td>3</td><td>2</td><td>3</td><td>12</td><td><span class="bdg ba">Internal escalation</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-crit"><strong>Key insight:</strong> Cold chain excursions increased Q4 to 14 events — highest quarterly figure. Correlated with expanded biologics distribution in Southern Europe without sufficient qualified carrier coverage. GDP compliance programme acceleration required.</div>
+  </div>
+  </div>
+
+</div><!-- /m1 -->
+
+<!-- ═══════════════════════════════════════════════════════
+     MACRO 2 — FINANCE
+═══════════════════════════════════════════════════════ -->
+<div class="macro-pane" id="m2">
+
+  <!-- SUB 2.0 P&L -->
+  <div class="sub-pane on" id="m2s0">
+  <div class="content">
+    <div class="page-hd"><h2>P&amp;L Performance</h2><p>Revenue, margin and EBITDA vs budget — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">Gross Margin %</div>
+        <div class="kcard-val" style="color:#006341">71.4%</div>
+        <div class="kcard-target">Target: 72% — Pharma benchmark 65–80%</div>
+        <div class="kbar"><div class="kbar-fill" style="width:71%;background:#006341"></div></div>
+        <div class="ktrend t-a">▼ 0.6pp vs target — watch</div>
+      </div>
+      <div class="kcard" style="border-left-color:#185FA5">
+        <div class="kcard-label">EBITDA %</div>
+        <div class="kcard-val" style="color:#185FA5">34.2%</div>
+        <div class="kcard-target">Target: 36% — Post R&D, pre-interest</div>
+        <div class="kbar"><div class="kbar-fill" style="width:85%;background:#185FA5"></div></div>
+        <div class="ktrend t-a">▼ 1.8pp vs target — below plan</div>
+      </div>
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">Net Revenue vs Budget</div>
+        <div class="kcard-val" style="color:#006341">€11.84B</div>
+        <div class="kcard-target">Budget: €12.10B</div>
+        <div class="kbar"><div class="kbar-fill" style="width:88%;background:#E8A020"></div></div>
+        <div class="ktrend t-a">▼ €260M below budget — GTN pressure</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">P&amp;L Summary by Division <span>FY 2024 · EUR billions</span></div>
+      <table class="dt">
+        <tr><th>Division</th><th>Gross Rev.</th><th>GTN</th><th>Net Rev.</th><th>COGS</th><th>Gross Margin</th><th>EBITDA %</th><th>vs Budget</th></tr>
+        <tr><td>Innovative Medicines</td><td>€8.4B</td><td>€2.6B</td><td>€5.8B</td><td>€1.6B</td><td>72.4%</td><td>38.2%</td><td><span class="bdg bg">+1.2%</span></td></tr>
+        <tr><td>Oncology</td><td>€4.2B</td><td>€1.4B</td><td>€2.8B</td><td>€0.9B</td><td>67.9%</td><td>31.4%</td><td><span class="bdg ba">-2.1%</span></td></tr>
+        <tr><td>Sandoz (Generics)</td><td>€3.8B</td><td>€0.8B</td><td>€3.0B</td><td>€1.4B</td><td>53.3%</td><td>18.6%</td><td><span class="bdg ba">-3.4%</span></td></tr>
+        <tr><td>Gene Therapies</td><td>€1.1B</td><td>€0.3B</td><td>€0.8B</td><td>€0.5B</td><td>37.5%</td><td>12.1%</td><td><span class="bdg br">-8.2%</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-warn"><strong>Key insight:</strong> Gene Therapies EBITDA at 12.1% — €82M below budget. High COGS driven by cryogenic manufacturing and cold chain distribution costs. Sandoz margin pressure from generic price erosion. GTN deductions primary driver of net revenue gap vs budget.</div>
+  </div>
+  </div>
+
+  <!-- SUB 2.1 Working Capital -->
+  <div class="sub-pane" id="m2s1">
+  <div class="content">
+    <div class="page-hd"><h2>Working Capital</h2><p>DSO, DPO and cash conversion cycle — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#C0392B">
+        <div class="kcard-label">DSO — Days Sales Outstanding</div>
+        <div class="kcard-val" style="color:#C0392B">74d</div>
+        <div class="kcard-target">Target: ≤60 days — Government payers slow</div>
+        <div class="kbar"><div class="kbar-fill" style="width:55%;background:#C0392B"></div></div>
+        <div class="ktrend t-r">▲ +14d vs target — government AR issue</div>
+      </div>
+      <div class="kcard" style="border-left-color:#006341">
+        <div class="kcard-label">DPO — Days Payable Outstanding</div>
+        <div class="kcard-val" style="color:#006341">58d</div>
+        <div class="kcard-target">Target: 55–65 days</div>
+        <div class="kbar"><div class="kbar-fill" style="width:82%;background:#006341"></div></div>
+        <div class="ktrend t-g">Within target range — healthy</div>
+      </div>
+      <div class="kcard" style="border-left-color:#E8A020">
+        <div class="kcard-label">Cash Conversion Cycle</div>
+        <div class="kcard-val" style="color:#E8A020">144d</div>
+        <div class="kcard-target">Target: ≤110 days</div>
+        <div class="kbar"><div class="kbar-fill" style="width:55%;background:#E8A020"></div></div>
+        <div class="ktrend t-r">▲ +34d vs target — inventory + DSO</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">DSO by Market — Government Receivables Focus <span>FY 2024</span></div>
+      <table class="dt">
+        <tr><th>Market</th><th>Total AR</th><th>Government AR</th><th>DSO</th><th>Govt DSO</th><th>Overdue &gt;90d</th><th>Status</th></tr>
+        <tr><td>Germany</td><td>€280M</td><td>€140M</td><td>48d</td><td>52d</td><td>€8M</td><td><span class="bdg bg">On target</span></td></tr>
+        <tr><td>Italy</td><td>€420M</td><td>€340M</td><td>118d</td><td>142d</td><td>€84M</td><td><span class="bdg br">Critical</span></td></tr>
+        <tr><td>Spain</td><td>€210M</td><td>€180M</td><td>94d</td><td>112d</td><td>€42M</td><td><span class="bdg br">Critical</span></td></tr>
+        <tr><td>France</td><td>€190M</td><td>€110M</td><td>56d</td><td>64d</td><td>€12M</td><td><span class="bdg ba">Watch</span></td></tr>
+        <tr><td>UK</td><td>€160M</td><td>€80M</td><td>44d</td><td>48d</td><td>€6M</td><td><span class="bdg bg">On target</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-crit"><strong>Key insight:</strong> Italy SSN DSO at 142 days — €84M overdue &gt;90 days. Spain government receivables also critical. Combined Southern European government AR overdue: €126M. Treasury impact: estimated €8.4M annual financing cost. Factoring or supply chain finance programme recommended.</div>
+  </div>
+  </div>
+
+  <!-- SUB 2.2 Pharma Finance -->
+  <div class="sub-pane" id="m2s2">
+  <div class="content">
+    <div class="page-hd"><h2>Pharma-Specific Finance</h2><p>R&D investment, IP costs and government receivables aging — FY 2024</p></div>
+    <div class="krow">
+      <div class="kcard" style="border-left-color:#185FA5">
+        <div class="kcard-label">R&amp;D Spend as % of Revenue</div>
+        <div class="kcard-val" style="color:#185FA5">19.8%</div>
+        <div class="kcard-target">Target: 18–22% — Novartis benchmark ~20%</div>
+        <div class="kbar"><div class="kbar-fill" style="width:82%;background:#185FA5"></div></div>
+        <div class="ktrend t-g">Within target range — on plan</div>
+      </div>
+      <div class="kcard" style="border-left-color:#7F77DD">
+        <div class="kcard-label">Royalty &amp; Licensing Cost</div>
+        <div class="kcard-val" style="color:#7F77DD">€680M</div>
+        <div class="kcard-target">Budget: €620M — In-licensed molecules</div>
+        <div class="kbar"><div class="kbar-fill" style="width:68%;background:#7F77DD"></div></div>
+        <div class="ktrend t-r">▲ +€60M vs budget — above plan</div>
+      </div>
+      <div class="kcard" style="border-left-color:#C0392B">
+        <div class="kcard-label">Govt Receivables Aging &gt;90d</div>
+        <div class="kcard-val" style="color:#C0392B">€142M</div>
+        <div class="kcard-target">Target: ≤€80M — Southern Europe exposure</div>
+        <div class="kbar"><div class="kbar-fill" style="width:42%;background:#C0392B"></div></div>
+        <div class="ktrend t-r">▲ +€62M vs target — Italy + Spain</div>
+      </div>
+    </div>
+    <div class="dtable-wrap">
+      <div class="dtable-head">R&amp;D Investment by Pipeline Stage <span>FY 2024 · EUR millions</span></div>
+      <table class="dt">
+        <tr><th>Stage</th><th>Projects</th><th>Investment</th><th>% of R&D</th><th>YoY change</th><th>Key molecules</th><th>Status</th></tr>
+        <tr><td>Phase I</td><td>18</td><td>€280M</td><td>11.9%</td><td>+8%</td><td>Iptacopan, LNP023</td><td><span class="bdg bg">On plan</span></td></tr>
+        <tr><td>Phase II</td><td>24</td><td>€480M</td><td>20.3%</td><td>+12%</td><td>Remibrutinib</td><td><span class="bdg bg">On plan</span></td></tr>
+        <tr><td>Phase III</td><td>14</td><td>€820M</td><td>34.7%</td><td>+18%</td><td>Pelacarsen, Ianalumab</td><td><span class="bdg ba">Watch — delays</span></td></tr>
+        <tr><td>Registration / Launch</td><td>6</td><td>€380M</td><td>16.1%</td><td>+24%</td><td>Fabhalta, Scemblix</td><td><span class="bdg bg">On plan</span></td></tr>
+        <tr><td>Discovery</td><td>42</td><td>€400M</td><td>16.9%</td><td>+5%</td><td>Multiple targets</td><td><span class="bdg bg">On plan</span></td></tr>
+      </table>
+    </div>
+    <div class="insight insight-warn"><strong>Key insight:</strong> Phase III investment up 18% YoY — driven by Pelacarsen and Ianalumab late-stage programmes. Royalty &amp; licensing costs €60M above budget due to expanded Zolgensma licensing obligations. Government receivables aging at €142M — requires treasury action plan for Italy and Spain.</div>
+  </div>
+  </div>
+
+</div><!-- /m2 -->
+
+<script>
+const macros = [
+  { label:'Revenue Management', subs:['Pricing & Compliance','Trade & Contracts','Rebates & Chargebacks'] },
+  { label:'Supply Chain',        subs:['Planning','Procurement','Warehouse','Distribution','Compliance'] },
+  { label:'Finance',             subs:["P&L",'Working Capital','Pharma Finance'] }
+];
+
+let curM = 0, curS = [0,0,0];
+
+function showMacro(m) {
+  curM = m;
+  document.querySelectorAll('.nmb').forEach((n,i)=>n.classList.toggle('on',i===m));
+  document.querySelectorAll('.macro-pane').forEach((p,i)=>p.classList.toggle('on',i===m));
+  buildSubtabs();
+  showSub(curS[m]);
+}
+
+function buildSubtabs() {
+  const st = document.getElementById('subtabs');
+  st.innerHTML = '';
+  macros[curM].subs.forEach((s,i)=>{
+    const d = document.createElement('div');
+    d.className = 'stab' + (i===curS[curM]?' on':'');
+    d.textContent = s;
+    d.onclick = ()=>showSub(i);
+    st.appendChild(d);
+  });
+}
+
+function showSub(s) {
+  curS[curM] = s;
+  document.querySelectorAll('#m'+curM+' .sub-pane').forEach((p,i)=>p.classList.toggle('on',i===s));
+  document.querySelectorAll('.stab').forEach((t,i)=>t.classList.toggle('on',i===s));
+}
+
+buildSubtabs();
+</script>
+</body>
+</html>
